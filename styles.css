@@ -1481,6 +1481,27 @@ button {
   border-color: var(--crimson-bright);
 }
 
+.inquiry-status {
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #ffb4b8;
+  padding: 10px 12px;
+  border: 1px solid var(--border-crimson);
+  border-radius: 4px;
+  background: rgba(199, 20, 27, 0.12);
+}
+
+.inquiry-status a {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.hero-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
 .toast {
   position: fixed;
   bottom: 24px;

@@ -408,23 +408,85 @@
   /* =========================================================
      4. Contact Modal & Copy Email
      ========================================================= */
+  const CONTACT_EMAIL = "swapnajeetnayak365@gmail.com";
+  const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+
   const contactModal = document.getElementById("contact-modal");
   const openContactBtn = document.getElementById("open-contact-modal");
   const closeContactBtn = document.getElementById("close-contact-modal");
   const inquiryForm = document.getElementById("inquiry-form");
+  const inquiryStatus = document.getElementById("inquiry-status");
+  const inquirySubmitBtn = document.getElementById("inquiry-submit-btn");
+  const inquirySubmitLabel = document.getElementById("inquiry-submit-label");
 
   if (openContactBtn && contactModal) {
     openContactBtn.addEventListener("click", () => {
+      if (inquiryStatus) {
+        inquiryStatus.hidden = true;
+        inquiryStatus.innerHTML = "";
+      }
       contactModal.hidden = false;
     });
   }
 
   if (inquiryForm && contactModal) {
-    inquiryForm.addEventListener("submit", (event) => {
+    inquiryForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      contactModal.hidden = true;
-      inquiryForm.reset();
-      showToast("Inquiry prepared — thank you for reaching out!");
+      const formData = new FormData(inquiryForm);
+      if (String(formData.get("_honey") || "").trim()) return;
+
+      const name = String(formData.get("name") || "").trim();
+      const email = String(formData.get("email") || "").trim();
+      const scope = String(formData.get("scope") || "").trim();
+      const message = String(formData.get("message") || "").trim();
+
+      if (inquiryStatus) {
+        inquiryStatus.hidden = true;
+        inquiryStatus.textContent = "";
+      }
+      if (inquirySubmitBtn) inquirySubmitBtn.disabled = true;
+      if (inquirySubmitLabel) inquirySubmitLabel.textContent = "SENDING...";
+
+      try {
+        const response = await fetch(FORMSUBMIT_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            scope,
+            message,
+            _subject: `Portfolio Inquiry: ${scope} — ${name}`,
+            _replyto: email,
+            _template: "table",
+            _captcha: "false",
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || (data.success !== true && data.success !== "true")) {
+          throw new Error(data.message || "Unable to send inquiry right now.");
+        }
+
+        contactModal.hidden = true;
+        inquiryForm.reset();
+        showToast("Inquiry sent directly to Swapnajeet!");
+      } catch {
+        const mailtoSubject = encodeURIComponent(`Portfolio Inquiry: ${scope} — ${name}`);
+        const mailtoBody = encodeURIComponent(
+          `Name: ${name}\nEmail: ${email}\nScope: ${scope}\n\n${message}`
+        );
+        if (inquiryStatus) {
+          inquiryStatus.innerHTML = `Could not send automatically. <a href="mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}">Open in your email app</a> instead.`;
+          inquiryStatus.hidden = false;
+        }
+      } finally {
+        if (inquirySubmitBtn) inquirySubmitBtn.disabled = false;
+        if (inquirySubmitLabel) inquirySubmitLabel.textContent = "SEND INQUIRY";
+      }
     });
   }
 
