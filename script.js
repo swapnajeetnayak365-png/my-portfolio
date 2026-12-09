@@ -409,7 +409,8 @@
      4. Contact Modal & Copy Email
      ========================================================= */
   const CONTACT_EMAIL = "swapnajeetnayak365@gmail.com";
-  const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+  const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+  const WEB3FORMS_ACCESS_KEY = "4f1f2bdb-fc82-46ea-8da7-3390a8b92575";
 
   const contactModal = document.getElementById("contact-modal");
   const openContactBtn = document.getElementById("open-contact-modal");
@@ -433,7 +434,7 @@
     inquiryForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const formData = new FormData(inquiryForm);
-      if (String(formData.get("_honey") || "").trim()) return;
+      if (formData.get("botcheck")) return;
 
       const name = String(formData.get("name") || "").trim();
       const email = String(formData.get("email") || "").trim();
@@ -447,27 +448,31 @@
       if (inquirySubmitBtn) inquirySubmitBtn.disabled = true;
       if (inquirySubmitLabel) inquirySubmitLabel.textContent = "SENDING...";
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
       try {
-        const response = await fetch(FORMSUBMIT_ENDPOINT, {
+        const response = await fetch(WEB3FORMS_ENDPOINT, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
+          signal: controller.signal,
           body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
             name,
             email,
             scope,
             message,
-            _subject: `Portfolio Inquiry: ${scope} — ${name}`,
-            _replyto: email,
-            _template: "table",
-            _captcha: "false",
+            subject: `Portfolio Inquiry: ${scope} — ${name}`,
+            from_name: "Swapnajeet Portfolio",
+            replyto: email,
           }),
         });
 
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || (data.success !== true && data.success !== "true")) {
+        if (!response.ok || !data.success) {
           throw new Error(data.message || "Unable to send inquiry right now.");
         }
 
@@ -484,6 +489,7 @@
           inquiryStatus.hidden = false;
         }
       } finally {
+        clearTimeout(timeoutId);
         if (inquirySubmitBtn) inquirySubmitBtn.disabled = false;
         if (inquirySubmitLabel) inquirySubmitLabel.textContent = "SEND INQUIRY";
       }
