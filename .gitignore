@@ -1,0 +1,7 @@
+# Raw source archive & local reference screenshots
+*.zip
+03ee5b6c9dc3969b8027d3b677167a6d.jpg
+Screenshot*.png
+WhatsApp Image*
+.DS_Store
+Thumbs.db
